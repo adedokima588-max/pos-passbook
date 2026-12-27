@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POS Passbook</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#063f27">
+<style>
+*{box-sizing:border-box;font-family:Inter,Arial,sans-serif}
+body{margin:0;background:#eef3f0;color:#14201a}
+.wrap{max-width:480px;margin:auto;padding:18px 14px 28px}
+.header{background:linear-gradient(135deg,#063f27,#0a7a42);color:#fff;border-radius:24px;padding:24px 20px;margin-bottom:14px;box-shadow:0 14px 30px rgba(6,63,39,.22)}
+.header h1{margin:0;font-size:29px;letter-spacing:-.5px}
+.header p{margin:7px 0 0;color:#cdeeda;font-size:13px}
+.card{background:#fff;border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 8px 24px rgba(20,32,26,.07)}
+.types{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:9px}
+button{border:0;background:#edf4f0;color:#40534a;padding:13px 4px;border-radius:14px;font-size:14px;font-weight:700;cursor:pointer}
+button.active{background:#0a7a42;color:#fff;box-shadow:0 8px 18px rgba(10,122,66,.25)}
+.transactionsBtn{width:100%;margin-top:9px;background:#14201a;color:#fff}
+.labels,.entry{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;align-items:end}
+.labels{font-size:13px;font-weight:700;color:#68776e;margin:18px 0 8px}
+input{width:100%;border:1px solid #dbe5de;background:#f8faf9;border-radius:14px;padding:14px 12px;font-size:18px;font-weight:700;outline:none}
+input:focus{border-color:#0a7a42;background:#fff;box-shadow:0 0 0 4px rgba(10,122,66,.12)}
+.save{height:52px;background:#0a7a42;color:#fff;font-size:15px}
+h2{text-align:center;margin:2px 0 18px;font-size:21px;letter-spacing:-.3px}
+.headings,.row{display:grid;grid-template-columns:1fr 1fr .75fr 1.35fr;gap:9px;align-items:center}
+.headings{font-size:11px;font-weight:800;color:#7a8a80;text-transform:uppercase;letter-spacing:.4px;margin-bottom:9px}
+.row{background:#f8faf9;border:1px solid #e5ede8;border-radius:15px;padding:13px 10px;margin-bottom:9px;font-size:14px;font-weight:700}
+.type{text-transform:capitalize;color:#0a7a42}
+.totals{display:grid;grid-template-columns:1.3fr .8fr;gap:14px;margin-top:18px}
+.totals label{display:block;font-size:13px;font-weight:800;color:#68776e;margin-bottom:8px}
+.totalBox{background:#eaf6ef;color:#063f27;border-radius:16px;padding:15px 12px;min-height:54px;font-size:19px;font-weight:800}
+.dateRow{display:flex;align-items:center;gap:14px;margin-top:22px}
+.dateRow label{font-size:16px;font-weight:800;white-space:nowrap}
+.dateRow input{font-size:15px}
+.bottom{display:grid;grid-template-columns:1.4fr 1fr;gap:11px;margin-top:16px}
+.bottom button{padding:16px 6px;font-size:14px}
+.saveToday{background:#0a7a42;color:#fff}
+.clearToday{background:#fff1f1;color:#c62828}
+.dateButton{width:100%;text-align:left;margin-bottom:9px;padding:16px;background:#f8faf9;color:#14201a;border:1px solid #e5ede8}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <h1>POS Passbook</h1>
+    <p>Record today. Save today. View any date.</p>
+  </div>
+
+  <div class="card">
+    <div class="types">
+      <button id="type-transfer" onclick="setType('transfer')">Transfer</button>
+      <button id="type-withdrawal" onclick="setType('withdrawal')">Withdrawal</button>
+      <button id="type-deposit" onclick="setType('deposit')">Deposit</button>
+    </div>
+
+    <button id="transactionsBtn" class="transactionsBtn" onclick="showTransactions()">Transactions</button>
+
+    <div id="entryForm">
+      <div class="labels">
+        <div>Amount</div>
+        <div>Charges</div>
+        <div></div>
+      </div>
+
+      <div class="entry">
+        <input id="amount" type="number" inputmode="numeric">
+        <input id="charge" type="number" inputmode="numeric">
+        <button class="save" onclick="saveRecord()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="entryView" class="card">
+    <h2>Today Transactions</h2>
+
+    <div class="headings">
+      <div>Amount</div>
+      <div>Charges</div>
+      <div>time</div>
+      <div>Type of transaction</div>
+    </div>
+
+    <div id="todayList"></div>
+
+    <div class="totals">
+      <div>
+        <label>Total</label>
+        <div class="totalBox" id="todayTotal"></div>
+      </div>
+      <div>
+        <label>Profit</label>
+        <div class="totalBox" id="todayProfit"></div>
+      </div>
+    </div>
+
+    <div class="dateRow">
+      <label>Enter date</label>
+      <input id="datePick" type="date">
+    </div>
+
+    <div class="bottom">
+      <button class="saveToday" onclick="saveTodayTransaction()">Save today Transaction</button>
+      <button class="clearToday" onclick="clearTodayTransaction()">Clear today Transaction</button>
+    </div>
+  </div>
+
+  <div id="transactionsView" class="card hidden">
+    <h2>Transactions</h2>
+    <div id="dateList"></div>
+
+    <div id="savedDetail" class="hidden">
+      <h2 id="savedTitle"></h2>
+
+      <div class="headings">
+        <div>Amount</div>
+        <div>Charges</div>
+        <div>time</div>
+        <div>Type of transaction</div>
+      </div>
+
+      <div id="savedList"></div>
+
+      <div class="totals">
+        <div>
+          <label>Total</label>
+          <div class="totalBox" id="savedTotal"></div>
+        </div>
+        <div>
+          <label>Profit</label>
+          <div class="totalBox" id="savedProfit"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let selectedType = '';
+let records = JSON.parse(localStorage.getItem('pos_book_records_v8') || '[]');
+
+function store(){
+  localStorage.setItem('pos_book_records_v8', JSON.stringify(records));
+}
+
+function nigeriaTime(){
+  return new Date().toLocaleTimeString('en-NG', {
+    timeZone: 'Africa/Lagos',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
+  });
+}
+
+function setType(type){
+  selectedType = type;
+  ['transfer','withdrawal','deposit'].forEach(t=>{
+    document.getElementById('type-'+t).classList.toggle('active', t===type);
+  });
+  document.getElementById('transactionsBtn').classList.remove('active');
+  document.getElementById('entryForm').classList.remove('hidden');
+  document.getElementById('entryView').classList.remove('hidden');
+  document.getElementById('transactionsView').classList.add('hidden');
+}
+
+function saveRecord(){
+  const amountInput = document.getElementById('amount');
+  const chargeInput = document.getElementById('charge');
+
+  if(!selectedType){
+    alert('Select Transfer, Withdrawal or Deposit');
+    return;
+  }
+  if(amountInput.value === ''){
+    alert('Enter Amount');
+    amountInput.focus();
+    return;
+  }
+  if(chargeInput.value === ''){
+    alert('Enter Charges');
+    chargeInput.focus();
+    return;
+  }
+
+  records.unshift({
+    id: Date.now(),
+    type: selectedType,
+    amount: Number(amountInput.value),
+    charge: Number(chargeInput.value),
+    time: nigeriaTime(),
+    savedDate: '',
+    saved: false
+  });
+
+  store();
+  amountInput.value = '';
+  chargeInput.value = '';
+  renderToday();
+}
+
+function saveTodayTransaction(){
+  const date = document.getElementById('datePick').value;
+  const today = records.filter(r => !r.saved);
+
+  if(!date){
+    alert('Enter date');
+    return;
+  }
+  if(!today.length){
+    alert('No today transaction');
+    return;
+  }
+
+  records.forEach(r=>{
+    if(!r.saved){
+      r.saved = true;
+      r.savedDate = date;
+    }
+  });
+
+  store();
+  document.getElementById('datePick').value = '';
+  renderToday();
+}
+
+function clearTodayTransaction(){
+  const today = records.filter(r => !r.saved);
+  if(!today.length) return;
+  if(!confirm('Clear today Transaction?')) return;
+
+  records = records.filter(r => r.saved);
+  store();
+  renderToday();
+}
+
+function showTransactions(){
+  document.getElementById('transactionsBtn').classList.add('active');
+  ['transfer','withdrawal','deposit'].forEach(t=>{
+    document.getElementById('type-'+t).classList.remove('active');
+  });
+  document.getElementById('entryForm').classList.add('hidden');
+  document.getElementById('entryView').classList.add('hidden');
+  document.getElementById('transactionsView').classList.remove('hidden');
+  renderDates();
+}
+
+function renderDates(){
+  const saved = records.filter(r => r.saved);
+  const dates = [...new Set(saved.map(r => r.savedDate))].sort().reverse();
+
+  document.getElementById('savedDetail').classList.add('hidden');
+  document.getElementById('dateList').innerHTML = dates.map(date=>{
+    const day = saved.filter(r => r.savedDate === date);
+    const total = day.reduce((s,r)=>s+Number(r.amount||0),0);
+    const profit = day.reduce((s,r)=>s+Number(r.charge||0),0);
+
+    return `
+      <button class="dateButton" onclick="openDate('${date}')">
+        ${date}<br>
+        Total ${total.toLocaleString()} &nbsp; Profit ${profit.toLocaleString()}
+      </button>
+    `;
+  }).join('');
+}
+
+function openDate(date){
+  const shown = records.filter(r => r.saved && r.savedDate === date);
+
+  document.getElementById('savedDetail').classList.remove('hidden');
+  document.getElementById('savedTitle').innerText = date;
+  document.getElementById('savedList').innerHTML = rowsHtml(shown);
+  document.getElementById('savedTotal').innerText =
+    shown.reduce((s,r)=>s+Number(r.amount||0),0).toLocaleString();
+  document.getElementById('savedProfit').innerText =
+    shown.reduce((s,r)=>s+Number(r.charge||0),0).toLocaleString();
+}
+
+function rowsHtml(shown){
+  return shown.map(r=>`
+    <div class="row">
+      <div>${Number(r.amount).toLocaleString()}</div>
+      <div>${Number(r.charge).toLocaleString()}</div>
+      <div>${r.time}</div>
+      <div class="type">${r.type}</div>
+    </div>
+  `).join('');
+}
+
+function renderToday(){
+  const shown = records.filter(r => !r.saved);
+
+  document.getElementById('todayList').innerHTML = rowsHtml(shown);
+  document.getElementById('todayTotal').innerText = shown.length
+    ? shown.reduce((s,r)=>s+Number(r.amount||0),0).toLocaleString()
+    : '';
+  document.getElementById('todayProfit').innerText = shown.length
+    ? shown.reduce((s,r)=>s+Number(r.charge||0),0).toLocaleString()
+    : '';
+}
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js');
+}
+
+renderToday();
+</script>
+</body>
+</html>
